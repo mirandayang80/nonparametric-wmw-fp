@@ -1,0 +1,235 @@
+---
+title: "Project 2 - Report on Modified Wilcoxon–Mann–Whitney Test and Power Against Strong Null"
+author: "Miranda Yang"
+output:
+  pdf_document:
+    fig_height: 3
+    fig_width: 5
+  html_document:
+    fig_height: 3
+    fig_width: 5
+  word_document:
+    fig_height: 3
+    fig_width: 5
+ 
+---
+
+```{r, include = FALSE}
+library(mosaic)
+options(digits = 6)
+```
+
+\newpage
+
+
+# Introduction
+
+Suppose you are tasted with finding if two independent groups of sheep-blue vs red-produce different amount of fur. However, you can't assume that the sheep fur produced follows a normal distribution. What can you use if you can't perform a z-test or a t-test to determine if there is a difference in the mean __weight__ of sheep fur produced? This is where non-parametric tests come in handy.
+
+
+ONe such parametric such is the Wilcoxon-Mann-Whitney Test (WMW). 
+
+salary in Ny vs CA
+sleep distrib btwn fresmand and senior
+how r they independent within the group
+
+# Summary of Article
+
+
+The research article titled ________ by authors ________ first gave a broad overview on when the Wilcoxon-Mann-Whitney Test (WMW) and the Fligner–Policello (FP) test are used. It compared the two tests and proposed a test that combines the two tests for better power. 
+
+To begin, the WMW tests whether two independent samples come from the same distribution. The hypothesis tested is whether the me
+
+Both the WMW and FP are non-parametric tests, which means that they do not assume a distribution for where the samples came from / a dsitribution for the underlying population. They use ranks. 
+
+The WMW has U statistic
+
+The strong null hypothesis is when you assume variances are equal while for the weak null, you do not make that assumption. Strong null is testing $H_0: \mu_1 = \mu_2 , \sigma^2_1 = \sigma_2^2$ while weak null is testing $H_0: \mu_1 = \mu_2$. For testing weak null, the FP test is usually used
+
+
+
+
+# Messy Details of Article
+
+
+Multiciollineariy , if the viarnce is too big (declaring not signficnant when it is in fact significant)
+
+Too small declaring everythign sifnciant
+
+test stat has distribtuion asymptotially
+
+continuous
+
+no ties?
+simulation - no toe, no roudning
+
+average value (4, 5, 4.5)
+
+U depends on sample sizes and mean = 1/2
+
+$V_{mn} = (1/m + 1/n + 1/mn)/12 regardless of X and Y's distribution
+
+Under strong null, m & n -> infinity
+insert image here
+
+variance is more sensitive
+
+(WMW = equal vaiance), most susceptible
+
+
+Stnadarizing by right variance
+Too small = declaring evrythig sigifnciant
+
+More powerful test for testing difference in centers
+
+F(t) = G(t - $\triangle$)
+H_0: no shift (in medians)
+H_A: there is shift
+
+- This is a catch-all for the following general
+items. Does the report maintain the interest of the reader via a creative example? Was significant
+effort involved in the beyond portion (such as a simulation study)? Were appropriate visuals chosen to
+support the topic, perhaps from a simulation study? (You might also have some from the paper, if
+cited.) 
+
+
+There could be different numbers - m and n of samples? size or population size?
+
+Separated by a river, the sheeps are independent of each other
+
+Assuming each sheep captured is iid
+
+You may have to look up some terms/distributions, etc. in order to write your
+summary, in which case you should cite additional sources
+
+You can
+compare/contrast methods in the paper with methods from class without re-explaining the methods from
+class.
+
+ you were able to tackle the new material in the TAS article and process it,
+• you were able to make some connections to what we’ve learned in class this semester,
+• you were able to take the new material a step further in some way (go beyond), and
+• you are able to explain the new material in a way that a classmate can understand
+
+"One reason for the popularity of the WMW test is its distribution-free property. Under the
+strong null hypothesis that the distributions of X and Y are equal, the sampling distribution
+of U only depends on the sample sizes and has mean 1/2 and variance Vmn = {1/m + 1/n
++ 1/(mn)}/12, regardless of the distributions of X and Y"
+
+
+"The WMW test does not have the correct size for testing the weak null because the sampling distribution of U is not distribution-free under the weak null"
+
+"FP test is more powerful when the sample with a bigger sample size has a greater variance, and less
+powerful otherwise."
+
+
+"
+(1) to investigate the relationship between the variance
+of U and the distributions of X and Y, (2) to study the power trade-off between the WMW
+and FP tests for testing the strong null, and (3) to propose a new, modified WMW test that
+combines the WMW and FP tests to improve the overall power for testing the strong null
+"
+
+Finding variance of U helps us _______. 
+
+(Fong and Huang)
+
+"
+The
+combined test has the right size asymptotically, and Monte Carlo studies show that it has the
+right type 1 error rate when using the permutation reference distribution and only slightly
+inflated type 1 error rate when using the normal approximation. In the power study the
+combined test is as powerful as the winner between WMW and FP under a series of
+simulation scenarios when the sample size is high enough to warrant the normal
+approximation. When the sample size is smaller, the combined test sometimes matches the
+power of the winner between WMW and FP and sometimes falls in between. Taken
+altogether, the combined test offers the best overall solution for testing the strong null
+hypothesis.
+"
+
+
+## Methods
+
+monte carlo simulations
+
+When the sample
+sizes are small, a permutation-based method for determining significance may control the
+type 1 error rate better. To obtain the permutation distribution, we enumerate all possible
+ways of reshuffling the labels among the m + n samples, and compute a test statistic for each
+possibility. The number of ways to choose m out of m + n samples grows quickly with m
+and n, and if it is computationally infeasible to exhaustively compute the test statistic, a
+Monte Carlo method can be applied to obtain a large number, say 104
+, of random reshuffles.
+To examine the sizes of the FP tests, we simulate both X’s and Y’s from a logistic
+distribution with mean 0 and scale 1. Three ratios of m : n, 1:1, 1:2 and 1:4, are considered.
+Results from 10,000 Monte Carlo replicates
+
+
+Tested the perofmance of the WMW against other tests "repeat the comparison study using
+normal distributions, lognormal distributions, and gamma distributions" by gettign data from different dsitributiosn (not mixing) 
+
+
+Formulated Theorem 1 and proof
+
+```{r}
+#number of times sampled/fished
+N <- 120
+M <- 101
+
+
+#atlanticFish <- sample(1:60, N, replace = FALSE)
+#pacificFish <- sample(1:50, M, replace = FALSE)
+
+
+```
+
+# Performing Our Own Simulation
+
+Computing p-value using modified WMW for a new dataset, Monte carlo simulations to compute & compare the power of tests
+
+
+Going beyond can involve things like:
+• doing an example on a new data set based on the new methods
+• flushing out derivations that were left to the reader
+• doing your own (small) simulation study
+• doing more research to flush out terms that were unfamiliar to you (and hence, to the class)
+• learning a method that the TAS article is trying to improve on and presenting that too.
+
+https://cran.r-project.org/web/packages/pwrss/vignettes/examples.html
+
+
+
+
+# Notes on Potential Misconceptions?
+
+If you are like me and had some misconceptions, here are some things to clear up:
+
+"Distribution-free" - does not mean that population does not have a distribution 
+Means that the normality condition of the population (like for z-tests, t-tests) don't have to be uphold
+https://wires.onlinelibrary.wiley.com/doi/pdf/10.1002/wics.28 - no assumption of the underlying population distributino
+
+
+Strong null is NOT testing $H_0: \mu_1 = \mu_2 , \sigma^2_1 = \sigma_2^2$ - assuming variance is true, not testing it!
+Weak null is testing $H_0: \mu_1 = \mu_2$.
+For both, it's usually median not mean!
+
+
+\newpage
+
+
+Works Cited
+
+https://bookdown.org/pbaumgartner/swr-harris/97-callout-boxes.html
+
+https://wires.onlinelibrary.wiley.com/doi/pdf/10.1002/wics.28
+
+Modified Wilcoxon-Mann-Whitney Test and Power against Strong Null
+https://pmc.ncbi.nlm.nih.gov/articles/PMC6422344/
+
+
+https://www.stat.berkeley.edu/~stark/Teach/S240/Notes/ch3.htm#:~:text=For%20parameters%20that%20satisfy%20the,And%20so%20on.
+
+https://search.r-project.org/CRAN/refmans/RVAideMemoire/html/fp.test.html
+
+Fong, Youyi, and Ying Huang. “Modified Wilcoxon–Mann–Whitney Test and Power Against Strong Null.” The American Statistician, vol. 73, no. 1, Jan. 2019, pp. 43–49. DOI.org (Crossref), https://doi.org/10.1080/00031305.2017.1328375.
+

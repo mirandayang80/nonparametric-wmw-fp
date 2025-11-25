@@ -1,0 +1,429 @@
+---
+title: "Project 2 - Report on Modified Wilcoxon–Mann–Whitney Test and Power Against Strong Null"
+author: Miranda Yang
+format: pdf
+
+---
+
+```{r, include = FALSE}
+library(mosaic)
+library(robustrank)
+library(coin)
+library(RVAideMemoire)
+library(gridExtra)
+library(extraDistr)
+options(digits = 6)
+```
+
+\newpage
+
+
+# Introduction to Two Nonparametric Tests
+
+Suppose a fisherman wants to know if fishing in the Atlantic or the Pacific Ocean is better. He uses fish weights as a criterion. 
+
+
+![Objective given by a fisherman](Fisherman.png)
+
+
+::: {.callout-note icon=false}
+
+## Your goal
+
+Help the fisherman determine if the distribution of fish weights differs for Atlantic vs Pacific.
+
+::: 
+
+
+For this task, you will be testing a "strong null hypothesis." A strong null hypothesis has the assumption that two populations have equal variances, and we want to see if the distributions are the same, not just test to see if the mean or median matches (Fong and Hong 2). \newline
+
+The weak null hypothesis only tests to see if the two groups' medians are the same, not necessarily the same shape and spread. With the weak null hypothesis, we do not need to assume that the two groups have equal variances (Fong and Hong 2). \newline
+
+Finding out if the mean of two groups is the same is a common hypothesis for parametric tests we learned. Finding out whether two distributions are different is a different goal. You also can't assume that fish weights follow a normal distribution since it can be very skewed. What types of tests can you use if you can't perform parametric tests to determine if there is a difference in the distributions?  \newline
+
+This is where nonparametric tests come in handy. \newline
+
+Nonparametric tests have fewer requirements for the population distribution and do not require normality for the population like parametric tests do. Parametric tests are the tests we learned about in class, such as the z-tests and the t-tests. Nonparametric tests allow us to work with a population distribution that is extremely skewed or multimodal. They are also more robust to outliers, but they are less powerful if parametric test assumptions do hold.
+
+![Comparison of Parametric vs Non-Parametric Tests](Parametric.png)
+
+
+One nonparametric test we can use is the Wilcoxon-Mann-Whitney Test (WMW). The test statistic U only depends on the sample sizes of the two groups (Fong and Huang 2). \newline
+
+
+::: {.callout icon=FALSE}
+## Sampling distribution of U  
+Mean = 1/2 \newline
+$V_{mn} = \frac{\frac{1}{m} + \frac{1}{n} + \frac{1}{mn}}{12}$ regardless of X and Y's distribution
+:::
+
+::: {.callout icon=FALSE}
+## If you are interested in how you would write the WMW hypotheses \newline
+F(t) = red wool weight \newline
+G(t) = blue wool weight \newline  
+
+$\triangle$ = shift in the distributions \newline
+F(t) = G(t - $\triangle$)  \newline   
+
+H_0:  $\triangle$ = 0 (no shift in medians)  \newline
+H_A: $\triangle \neq$ 0 (there is shift) \newline   
+
+WMW is essentially testing if there is a shift in the two distributions \newline
+::: 
+
+
+Another parametric test is the Fligner–Policello (FP) test. It assumes that the population distributions are symmetric (not necessarily bell-shaped). It can also be used to test the weak null hypothesis, where it is widely acknowledged to be better than WMW (Fong and Huang 3).
+
+For more information on these tests, you can check out chapter four of the $\textit{Nonparametric Statistical Methods}$ textbook by Myles Hollander, et al., available online in the Amherst College library.
+
+
+# Summary of Research Combining the Two Tests
+
+However, there is no clear choice of which one of the two tests always "wins" for testing the strong null hypothesis and is the most powerful across all scenarios. This is the motivation behind the article "Modified Wilcoxon-Mann-Whitney Test and Power against Strong Null." The researchers wanted to see if they could combine the two tests and create a test that you could use that is more powerful for testing if two distributions are the same. 
+
+\newpage
+
+# Applying the Tests to Our Scenario
+
+::: {.callout-note}
+
+These data do not reflect real-world scenarios, but if you do happen to be able to fish in the Atlantic and Pacific Oceans, maybe you can catch some fish and apply these methods.
+
+:::
+
+Coming back to our scenario, the fisherman obtains samples of fish from both oceans:
+
+```{r}
+#storing the weights of atlantic and pacific fish in their own separate vectors
+atlanticWeights <- c(1.103, 4.521, 7.452, 63.241, 131.589)
+pacificWeights <- c(2.034, 3.423, 56.234, 129.1)
+```
+
+::: {.callout-note}
+
+Not only are the groups independent, but the individual observations within each group are supposed to be independent.
+:::
+
+Let's see what the sample distribution looks like: 
+
+```{r}
+#creating our data frame with fish weights in one column and fish group in another
+fishweights <- c(atlanticWeights,pacificWeights)
+fishgroup <- c(rep('Atlantic', 5), rep('Pacific', 4))
+fishDF <- data.frame(fishweights, fishgroup)
+
+#plotting distributions together
+gf_dens(data = fishDF, ~ fishweights, color = ~fishgroup, linewidth = 1.5)%>%
+  gf_labs(y = "Percent of the sample",
+          x = "Fish Weight (kg)", 
+          title = "Fish Sample", 
+          color = "Fish Group: ") %>%
+   gf_theme(
+    plot.title = element_text(hjust = 0.5),
+  )
+
+#referring to https://www.mosaic-web.org/ggformula/reference/gf_aux.html 
+#for how to adjust details of the graph 
+
+```
+
+Both distributions seem very right-skewed. Since we don't know which ocean should contain heavier fish, let's apply two-sided tests to see if there's any difference between the two groups.
+
+
+## Mann-Whitney Test
+
+The Mann-Whitney test adds up the ranks for the two groups and sees if there is a difference in the rank sums. The WMW has a U-statistic that compares the ranks of the two groups. If one group has consistently higher ranks than the other group, the distribution for that group is said to be shifted higher.
+
+![The Pacific group will have a sum of 26 while the Atlantic group will have 19. WMW compares the sum of the ranks to see if there is a significant difference](WMW.png)
+
+In code, we can compare the two samples using wilcox.test:
+
+```{r}
+# number of Atlantic fish
+nAtlantic <- length(atlanticWeights)
+
+# number of Pacific fish
+nPacific <- length(pacificWeights)
+
+# Following the STAT 225 handout from Prof Wagaman for WMW 
+
+# perform the WMW test
+wilcox.test(atlanticWeights, pacificWeights, alternative = "two.sided")
+
+# alternative code
+newdata <- data.frame(c(nAtlantic, nPacific))
+group <- factor(c(rep(1,5), rep(2,4)))
+weights <- c(atlanticWeights, pacificWeights)
+wilcox_test(weights~group,distribution="exact")
+```
+
+From the WMW test, we see that the p-value is 0.905, suggesting that the Atlantic and Pacific groups do *not* have significantly different fish weights.
+
+
+## FP Test
+
+The FP test's approach is a little different. It takes each one of the fish in one group and sees how many in the other group weigh less. Then, we obtain a complicated expression for $\hat{V}^*$, which involves other components and is then used to get the test statistic for the FP test. For more details about the test, refer to Note #2 in the "Additional Notes" section. 
+
+
+![The FP test involves comparing a fish in one group against all the fish in the other group and then doing this for each respective fish for both groups](FP.png)
+
+
+We do not need to know the details in depth if we are only concerned about carrying out the FP test. Let's see if the FP test gives us different results from the WMW:
+
+```{r}
+# Using the RVAideMemoire package found on the R documentation
+
+fp.test(atlanticWeights, pacificWeights, delta = 0, alternative = "two.sided")
+```
+
+Here, the p-value is lower than the p-value we obtained from WMW (0.825 vs 0.905). This makes sense since FP tests work better when the distributions are symmetric around their median. However, the results from both tests are consistent with each other. 
+
+## Combined Test
+
+Unfortunately, we can't use the function for the combined test since the author did not provide detailed documentation. The function was broken when we tried to use it, and R couldn't run it.
+
+::: {.callout-note icon=false}
+## Completed: Find out if the distribution of fish weights is different for Atlantic vs Pacific 
+Result: The difference in the distributions of fish weight is not statistically significant 
+:::
+
+# Another Example - Simulation Study
+
+Red sheep and blue sheep have been recently discovered. A shearer wants to know if red sheep produce different amounts of wool from blue sheep. They have been separated by a river for centuries (meaning they are independent groups). The amount of wool a sheep produces should also be independent of one another. 
+
+![Two groups of sheep separated by a river for centuries, leading to evolutionary mutation of their wool color](SheepRiver.png)
+
+
+The whole-year dataset will not be available until December 31, when the last wool collection happens, so the shearer instructs you to try out simulations to see which test we should run when we get the data.
+
+They told you that they expect to collect wool from 100 sheep for each group.
+
+Since you know that the number of wool collections will be 100, you will be conducting a balanced design (simulation studies with the same sample sizes). \newline
+
+
+**Case 1: Two very different distributions**
+
+```{r}
+set.seed(317)
+
+numSheep <- 100 # number of wool collections from each group
+runs <- 1000 # number of times we're running the trials
+bluewool <- c(rep(0, runs)) # vector of length runs of all 0
+redwool <- c(rep(0, runs))
+
+# sampling without replacement
+for(i in 1:runs){
+  
+    #no need to set replace = false since not rounding 
+    #so chance of getting the same value is 0
+
+    bluewool <- rnorm(numSheep, 50, 4)
+    redwool <- rpois(numSheep, 40)
+    
+}
+
+# creating our data frame
+wool <- c(bluewool,redwool)
+sheepgroup <- c(rep('Blue', 100), rep('Red', 100))
+sheepDF <- data.frame(wool, sheepgroup)
+
+# plotting distrib together
+gf_dens(~ wool, color = ~sheepgroup, linewidth = 1, data = sheepDF)%>%
+  gf_labs(y = "Percent of samples",
+          x = "Wool Weight (lbs)", 
+          title = "Wool Weight in a Year",
+          color = "Sheep Group:")%>%
+  gf_theme(theme_classic()) %>%
+  gf_theme(
+    plot.title = element_text(hjust = 0.5),
+  )%>%
+  gf_refine(scale_color_manual(values = c("royalblue", "red")))
+
+# perform the tests
+wilcox.test(bluewool, redwool, alternative = "two.sided")
+fp.test(bluewool, redwool, delta = 0, alternative = "two.sided")
+
+
+```
+
+Both of the tests picked up the difference in the two very different distributions, N(50,4) and Pois(40), with p <0.001. \newline
+
+
+**Case 2: Symmetric but Different Distributions**
+
+We're using the same code but changed the distributions ww are sampling from: \newline  
+ - Blue wool ~ Uniform(0, 60)   
+ - Red wool ~ Normal(50, 10)    
+
+```{r, echo = FALSE}
+set.seed(317)
+
+numSheep <- 100 # number of wool collection from each group
+runs <- 1000 # number of times we're sampling
+bluewool <- c(rep(0, runs)) # vector of length runs of all 0
+redwool <- c(rep(0, runs))
+
+# sampling without replacement
+for(i in 1:runs){
+  
+    #no need to set replace = false since not rounding 
+    #so chance of getting the same value is 0
+
+    bluewool <- runif(numSheep, 0, 60)
+    redwool <- rnorm(numSheep, 50, 10)
+    
+}
+
+# creating our data frame
+wool <- c(bluewool,redwool)
+sheepgroup <- c(rep('Blue', 100), rep('Red', 100))
+sheepDF <- data.frame(wool, sheepgroup)
+
+# plotting distrib together
+gf_dens(~ wool, color = ~sheepgroup, linewidth = 1, data = sheepDF)%>%
+  gf_labs(y = "Percent of samples",
+          x = "Wool Weight (lbs)", 
+          title = "Wool Weight in a Year",
+          color = "Sheep Group:")%>%
+  gf_theme(theme_classic()) %>%
+  gf_theme(
+    plot.title = element_text(hjust = 0.5),
+  )%>%
+  gf_refine(scale_color_manual(values = c("royalblue", "red")))
+
+# perform the tests
+wilcox.test(bluewool, redwool, alternative = "two.sided")
+fp.test(bluewool, redwool, delta = 0, alternative = "two.sided")
+```
+
+Both tests were again able to pick up the differences in the two distributions with p < 0.001. These two distributions are symmetric, so we would have expected the FP test to work better, but in this case, the p-values for both were indistinguishably small. \newline
+
+**Case 3: Shifted Distributions**
+
+We're using the same code but changed the distributions we are sampling from: \newline      
+ - Blue wool ~ Normal(49, 10)    
+ - Red wool ~ Normal(50, 10) 
+
+```{r, echo = FALSE}
+set.seed(317)
+
+numSheep <- 100 # number of wool collection from each group
+runs <- 1000 # number of times we're sampling
+bluewool <- c(rep(0, runs)) # vector of length runs of all 0
+redwool <- c(rep(0, runs))
+
+# sampling without replacement
+for(i in 1:runs){
+  
+    #no need to set replace = false since not rounding 
+    #so chance of getting the same value is 0
+
+    bluewool <- rnorm(numSheep, 49, 10)
+    redwool <- rnorm(numSheep, 50, 10)
+    
+}
+
+# creating our data frame
+wool <- c(bluewool,redwool)
+sheepgroup <- c(rep('Blue', 100), rep('Red', 100))
+sheepDF <- data.frame(wool, sheepgroup)
+
+# plotting distrib together
+gf_dens(~ wool, color = ~sheepgroup, linewidth = 1, data = sheepDF)%>%
+  gf_labs(y = "Percent of samples",
+          x = "Wool Weight (lbs)", 
+          title = "Wool Weight in a Year",
+          color = "Sheep Group:")%>%
+  gf_theme(theme_classic()) %>%
+  gf_theme(
+    plot.title = element_text(hjust = 0.5),
+  )%>%
+  gf_refine(scale_color_manual(values = c("royalblue", "red")))
+
+# perform the tests
+wilcox.test(bluewool, redwool, alternative = "two.sided")
+fp.test(bluewool, redwool, delta = 0, alternative = "two.sided")
+```
+
+In this case, where the two distributions are normal distributions differing only by 1 lb in the mean, the two tests performed very similarly. However, with both tests, we did not have sufficient evidence to conclude that the two distributions are the same if we use a significance level of 0.05, but they are very close (p-value = 0.0531 for WMW and p-value 0.0529 for FP). \newline
+
+December 31 rolls by, and the shearer approaches you with some news...   
+
+It turns out that their endeavor has been shut down by an animal ethics agency, and the two groups of sheep are protected, so you cannot proceed with carrying out your test on an actual dataset.    
+
+But at least we did the simulation study and saw how the tests might compare. 
+
+We learned from the simulation studies that the WMW and FP tests resulted in a similarly small p-value when we have a relatively large sample size for both groups (100 for both) and when the distributions are very different. However, when the distributions for the two groups are very close (like case #3 when one group has N(49, 10) and another N(50,10)), neither of the tests was able to conclude that the distributions are different, with a significance level of 0.05. However, they are both very close to 0.05. 
+
+Also, these are just three examples, and the two tests might not perform so similarly in all cases.  
+
+
+# Brief Recap
+
+So throughout this report, we covered two nonparametric tests that can be used to test whether two independent groups (with independent observations within each group) have the same distribution, namely the Mann-Whitney and the Fligner-Policello test. They both performed very similarly in terms of p-values in our simulation studies. However, the differences could become more apparent if we performed a more comprehensive simulation study covering more cases.
+
+
+
+# Additional Notes if You are Interested
+
+There were additional things the authors included in their article that were not mentioned.  
+
+| (1) The authors obtained different estimators for the variance of the U statistic and compared them against the real variance they obtained using numerical integration (Fong and Huang 2). Knowing the variance of a test statistic is helpful because we want the variance to be neither too big nor too small. If the variance is too small, you will be declaring everything significant. If the variance is too big, you will declare insignificance when the results are in fact significant. 
+
+| You might be wondering why we would need estimators of the variance if we could obtain the real variance. Sometimes, obtaining the real variance is complicated and depends on information we don't have. Having different ways to approach a problem is helpful, and if an easier estimator could perform just as well as a more complicated estimator, we might opt for that. 
+
+| The authors examined the performance of the estimators by performing simulation studies. For more details, see their paper. \newline
+
+| (2) The FP test statistic also involves an estimator of the variance U (Fong and Huang 2). In fact, the FP test is called a "modified WMW test," so the authors are basically trying to do a modification on top of a modification. With our fish example, we basically have what is in Figure 6. 
+
+
+| If we look at the FP test statistic, it looks pretty similar to the z-score for z-tests, which is $\frac{\bar{x} - \mu_0}{\sigma/\sqrt{n}}$. Since we don't know the standard deviation for the FP, we have to use an estimate, which is the square of the variance estimate. Also, in place of $\mu_0$, we have 1/2 since a value of 1/2 for what the authors call a "relative marginal effect" basically means that the probability a randomly chosen Y is greater than a randomly chosen X is 0.50. 
+
+![$\hat{V}^*$ is an estimator of the variance of U](FPEquations.png)
+
+
+| (3) The authors performed MCMC simulations to compare the power of WMW and FP tests and found that the tests performed similarly when the sample sizes match and that the standard deviations are both 1. The FP test is more powerful when the group with the bigger sample size also has a greater variance (Fong and Huang 3). Otherwise, the WMW is more powerful. \newline
+
+| (4) There are two forms of the U statistic - the computational formula (which you will learn in the parametric class) and the formula shown in the article. The formula shown in the article (Figure 7) basically tries to show that U is an MVUE of the probability that a randomly chosen Y is greater than a randomly chosen X. \newline
+
+![Formula for the U-statistic from the article](U.png)
+
+
+| (5) If there is a large enough sample size, the power of the two tests should not differ much. \newline
+
+| (6) Somewhat unrelated, but the small-sample binomial test we learned in class is also a nonparametric test since it makes no assumption about the population distribution. Bootstrapping is also a nonparametric test, commonly used for standard errors \newline  
+
+
+
+\newpage
+
+$$
+\text{Works Cited}
+$$
+
+
+"Callout Boxes." Bookdown,  
+https://bookdown.org/pbaumgartner/swr-harris/97-callout-boxes.html.
+
+"Callout Blocks." Quarto,  
+https://quarto.org/docs/authoring/callouts.html#appearance.
+
+"Fligner-Policello test." R Project,    
+https://search.r-project.org/CRAN/refmans/RVAideMemoire/html/fp.test.html.
+
+Fong, Youyi, and Ying Huang. “Modified Wilcoxon–Mann–Whitney Test and
+Power Against Strong Null.” The American Statistician, vol. 73, no. 1,
+Jan. 2019, pp. 43–49. DOI.org (Crossref),
+https://doi.org/10.1080/00031305.2017.1328375.
+
+Hollander, Myles, et al. Nonparametric Statistical Methods,    
+John Wiley & Sons, Incorporated, 2013. ProQuest Ebook Central,    
+https://ebookcentral.proquest.com/lib/amherst/detail.action?docID=1550549.   
+
+"Markdown Basics." Quarto, https://quarto.org/docs/authoring/markdown-basics.html. 
+
+"Non-layer functions for gf plots." Mosaic-Web,   
+https://www.mosaic-web.org/ggformula/reference/gf_aux.html
+
+"statsmodels: rank_compare_2indep." Statsmodels Documentation,    
+https://www.statsmodels.org/dev/generated/statsmodels.stats.nonparametric.rank_compare_2indep.html.
